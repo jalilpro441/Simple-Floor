@@ -1,0 +1,292 @@
+-- Script para piso azul semitransparente - Versión Mejorada
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Variables
+local floorEnabled = false
+local floorPart = nil
+local floorConnection = nil
+local toggleKey = "F" -- Tecla por defecto
+
+-- Referencias del personaje
+local character, humanoidRootPart
+
+local function setupCharacter()
+    character = player.Character
+    if character then
+        humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+    end
+end
+
+setupCharacter()
+
+-- Función para crear el piso
+local function createFloor()
+    if floorPart then
+        floorPart:Destroy()
+    end
+    
+    floorPart = Instance.new("Part")
+    floorPart.Name = "PlayerFloor"
+    floorPart.Size = Vector3.new(8, 0.5, 8)
+    floorPart.Anchored = true
+    floorPart.CanCollide = true
+    floorPart.Material = Enum.Material.Neon
+    floorPart.Color = Color3.fromRGB(0, 162, 255)
+    floorPart.Transparency = 0.7
+    floorPart.Parent = workspace
+    
+    -- Luz azul suave
+    local pointLight = Instance.new("PointLight")
+    pointLight.Color = Color3.fromRGB(0, 162, 255)
+    pointLight.Brightness = 1.2
+    pointLight.Range = 10
+    pointLight.Parent = floorPart
+    
+    return floorPart
+end
+
+-- Función para actualizar la posición del piso
+local function updateFloorPosition()
+    if not floorEnabled or not humanoidRootPart or not humanoidRootPart.Parent then
+        return
+    end
+    
+    if not floorPart or not floorPart.Parent then
+        floorPart = createFloor()
+    end
+    
+    local floorPosition = humanoidRootPart.Position - Vector3.new(0, 3.5, 0)
+    floorPart.CFrame = CFrame.new(floorPosition)
+end
+
+-- Función para activar/desactivar el piso
+local function toggleFloor()
+    if floorEnabled then
+        -- Desactivar
+        floorEnabled = false
+        if floorConnection then
+            floorConnection:Disconnect()
+            floorConnection = nil
+        end
+        if floorPart then
+            floorPart:Destroy()
+            floorPart = nil
+        end
+        statusLabel.Text = "Desactivado"
+        statusLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+    else
+        -- Activar
+        floorEnabled = true
+        createFloor()
+        updateFloorPosition()
+        floorConnection = RunService.Heartbeat:Connect(updateFloorPosition)
+        statusLabel.Text = "Activado"
+        statusLabel.TextColor3 = Color3.fromRGB(100, 255, 100)
+    end
+end
+
+-- GUI COMPACTA
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "FloorControlGUI"
+screenGui.Parent = playerGui
+screenGui.ResetOnSpawn = false
+
+-- Marco principal más pequeño
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 150, 0, 100)
+mainFrame.Position = UDim2.new(0, 20, 0, 20)
+mainFrame.BackgroundColor3 = Color3.fromRGB(10, 10, 15)
+mainFrame.BackgroundTransparency = 0.1
+mainFrame.BorderSizePixel = 0
+mainFrame.Parent = screenGui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 10)
+corner.Parent = mainFrame
+
+local border = Instance.new("UIStroke")
+border.Thickness = 2
+border.Color = Color3.fromRGB(0, 162, 255)
+border.Parent = mainFrame
+
+-- Barra de título compacta
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 20)
+titleBar.Position = UDim2.new(0, 0, 0, 0)
+titleBar.BackgroundColor3 = Color3.fromRGB(0, 100, 180)
+titleBar.BorderSizePixel = 0
+titleBar.Parent = mainFrame
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 10)
+titleCorner.Parent = titleBar
+
+-- Título
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -25, 1, 0)
+title.Position = UDim2.new(0, 5, 0, 0)
+title.BackgroundTransparency = 1
+title.Text = "LJZG|FLOOR"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextSize = 11
+title.Font = Enum.Font.GothamBold
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = titleBar
+
+-- Botón de cerrar (ahora cierra todo)
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 18, 0, 18)
+closeBtn.Position = UDim2.new(1, -20, 0, 1)
+closeBtn.BackgroundColor3 = Color3.fromRGB(220, 20, 60)
+closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeBtn.Text = "×"
+closeBtn.TextSize = 12
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.BorderSizePixel = 0
+closeBtn.Parent = titleBar
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 6)
+closeCorner.Parent = closeBtn
+
+-- Contenedor de controles
+local controlsContainer = Instance.new("Frame")
+controlsContainer.Size = UDim2.new(1, -10, 1, -30)
+controlsContainer.Position = UDim2.new(0, 5, 0, 25)
+controlsContainer.BackgroundTransparency = 1
+controlsContainer.Parent = mainFrame
+
+-- Botón único (siempre muestra "ACTIVAR FLOOR")
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(1, 0, 0, 30)
+toggleBtn.Position = UDim2.new(0, 0, 0, 0)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(30, 144, 255)
+toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleBtn.Text = "ACTIVAR FLOOR"
+toggleBtn.TextSize = 12
+toggleBtn.Font = Enum.Font.GothamBold
+toggleBtn.Parent = controlsContainer
+
+local toggleCorner = Instance.new("UICorner")
+toggleCorner.CornerRadius = UDim.new(0, 6)
+toggleCorner.Parent = toggleBtn
+
+-- Estado mínimo
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Size = UDim2.new(1, 0, 0, 15)
+statusLabel.Position = UDim2.new(0, 0, 0, 35)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Text = "Listo"
+statusLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+statusLabel.TextSize = 10
+statusLabel.Font = Enum.Font.Gotham
+statusLabel.Parent = controlsContainer
+
+-- Contenedor para tecla
+local keyContainer = Instance.new("Frame")
+keyContainer.Size = UDim2.new(1, 0, 0, 20)
+keyContainer.Position = UDim2.new(0, 0, 0, 55)
+keyContainer.BackgroundTransparency = 1
+keyContainer.Parent = controlsContainer
+
+local keyLabel = Instance.new("TextLabel")
+keyLabel.Size = UDim2.new(0, 40, 1, 0)
+keyLabel.Position = UDim2.new(0, 0, 0, 0)
+keyLabel.BackgroundTransparency = 1
+keyLabel.Text = "Tecla:"
+keyLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+keyLabel.TextSize = 9
+keyLabel.Font = Enum.Font.Gotham
+keyLabel.TextXAlignment = Enum.TextXAlignment.Left
+keyLabel.Parent = keyContainer
+
+local keyBox = Instance.new("TextBox")
+keyBox.Size = UDim2.new(0, 20, 1, 0)
+keyBox.Position = UDim2.new(0, 45, 0, 0)
+keyBox.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+keyBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+keyBox.Text = toggleKey
+keyBox.TextSize = 10
+keyBox.ClearTextOnFocus = false
+keyBox.Parent = keyContainer
+
+local keyCorner = Instance.new("UICorner")
+keyCorner.CornerRadius = UDim.new(0, 4)
+keyCorner.Parent = keyBox
+
+-- Conexiones de botones
+toggleBtn.MouseButton1Click:Connect(toggleFloor)
+
+closeBtn.MouseButton1Click:Connect(function()
+    -- Cerrar todo: desactivar piso y ocultar GUI
+    if floorEnabled then
+        toggleFloor()
+    end
+    screenGui:Destroy()
+end)
+
+-- Configurar tecla
+keyBox.FocusLost:Connect(function()
+    if string.len(keyBox.Text) == 1 then
+        toggleKey = keyBox.Text:upper()
+        keyBox.Text = toggleKey
+        statusLabel.Text = "Tecla: " .. toggleKey
+        statusLabel.TextColor3 = Color3.fromRGB(100, 200, 255)
+    else
+        keyBox.Text = toggleKey
+    end
+end)
+
+-- Detectar tecla del teclado
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    
+    if input.KeyCode == Enum.KeyCode[toggleKey] then
+        toggleFloor()
+    end
+end)
+
+-- Efectos hover
+local function setupButtonHover(button, normalColor, hoverColor)
+    button.MouseEnter:Connect(function()
+        TweenService:Create(button, TweenInfo.new(0.15), {BackgroundColor3 = hoverColor}):Play()
+    end)
+    
+    button.MouseLeave:Connect(function()
+        TweenService:Create(button, TweenInfo.new(0.15), {BackgroundColor3 = normalColor}):Play()
+    end)
+end
+
+setupButtonHover(toggleBtn, Color3.fromRGB(30, 144, 255), Color3.fromRGB(70, 170, 255))
+setupButtonHover(closeBtn, Color3.fromRGB(220, 20, 60), Color3.fromRGB(255, 60, 60))
+
+-- Hacer GUI arrastrable
+mainFrame.Active = true
+mainFrame.Draggable = true
+
+-- Manejar cambios de personaje
+player.CharacterAdded:Connect(function(newCharacter)
+    character = newCharacter
+    humanoidRootPart = newCharacter:WaitForChild("HumanoidRootPart")
+    
+    if floorEnabled then
+        -- Recrear el piso con el nuevo personaje
+        if floorPart then
+            floorPart:Destroy()
+        end
+        createFloor()
+    end
+end)
+
+-- Inicialización
+statusLabel.Text = ""
+statusLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+
+print("✅ Piso Azul Compacto Cargado!")
+print("🎮 Usa la tecla " .. toggleKey .. " para activar/desactivar")
